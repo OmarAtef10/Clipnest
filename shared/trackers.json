@@ -1,0 +1,17 @@
+{
+  "any": ["utm_*", "fbclid", "gclid", "gclsrc", "dclid", "gbraid", "wbraid", "msclkid", "yclid", "twclid", "ttclid",
+          "li_fat_id", "mc_cid", "mc_eid", "igsh", "igshid", "mkt_tok", "_hsenc", "_hsmi", "hsctatracking", "vero_id",
+          "vero_conv", "oly_anon_id", "oly_enc_id", "_openstat", "wickedid", "epik", "s_cid", "_ga", "_gl", "ref_src",
+          "ref_url", "rb_clickid", "irclickid", "cmpid", "mtm_*", "pk_campaign", "pk_kwd", "pk_source", "__s"],
+  "hosts": {
+    "youtube.com": ["si", "pp", "feature"],
+    "youtu.be": ["si", "feature"],
+    "spotify.com": ["si", "context"],
+    "x.com": ["s", "t"],
+    "twitter.com": ["s", "t"],
+    "tiktok.com": ["_r", "_t", "is_from_webapp", "sender_device"],
+    "amazon.com": ["tag", "ref", "ref_", "pd_rd_*", "pf_rd_*", "psc", "qid", "sprefix", "crid", "dib", "dib_tag"],
+    "linkedin.com": ["trk", "trackingid", "lipi"],
+    "reddit.com": ["share_id", "rdt"]
+  }
+}

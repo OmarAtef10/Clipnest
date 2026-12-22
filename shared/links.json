@@ -1,0 +1,11 @@
+[
+  {"link": "https://example.com/page?utm_source=mail&id=7&fbclid=abc", "clean": "https://example.com/page?id=7"},
+  {"link": "https://example.com/page?utm_source=mail", "clean": "https://example.com/page"},
+  {"link": "https://example.com/a?q=caf%C3%A9%20bar&gclid=1#part", "clean": "https://example.com/a?q=caf%C3%A9%20bar#part"},
+  {"link": "https://www.youtube.com/watch?v=abc123&si=XyZ", "clean": "https://www.youtube.com/watch?v=abc123"},
+  {"link": "https://youtu.be/abc123?si=XyZ&t=42", "clean": "https://youtu.be/abc123?t=42"},
+  {"link": "https://example.com/?si=keep&s=keep", "clean": "https://example.com/?si=keep&s=keep"},
+  {"link": "https://notyoutube.com/?si=keep", "clean": "https://notyoutube.com/?si=keep"},
+  {"link": "https://example.com/?UTM_Source=x&a=1", "clean": "https://example.com/?a=1"},
+  {"link": "https://example.com/plain", "clean": "https://example.com/plain"}
+]
