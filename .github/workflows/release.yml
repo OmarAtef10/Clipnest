@@ -1,0 +1,39 @@
+# Pushing a version tag builds the app and publishes it:
+#   git tag v0.2.0 && git push origin v0.2.0
+# Creating a release with a new tag on github.com works too. The app is then added to that release.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    # A standard machine, which is free for public repositories. The -large and -xlarge ones are not.
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check
+        run: swift run Checks
+
+      - name: Build
+        run: VERSION="${GITHUB_REF_NAME#v}" ./build.sh
+
+      - name: Make the installer
+        run: tools/make-dmg.sh
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" build/Clipnest.dmg --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" build/Clipnest.dmg --verify-tag \
+              --title "Clipnest ${GITHUB_REF_NAME#v}" --notes-file .github/release-notes.md --generate-notes
+          fi

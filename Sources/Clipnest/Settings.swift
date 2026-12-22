@@ -71,7 +71,7 @@ struct Shortcut: Codable, Equatable {
         pastesOnSelect = flag("pastesOnSelect", true)
         excluded = store.stringArray(forKey: "excluded") ?? []
         animatesPaste = flag("animatesPaste", true)
-        // Version 0.1.0 saved "off" as one of the sounds.
+        // Early builds saved "off" as one of the sounds.
         playsSound = flag("playsSound", store.string(forKey: "sound") != "off")
         sound = choice("sound", .soft)
         haptics = flag("haptics", true)

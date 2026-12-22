@@ -4,7 +4,9 @@
 set -e
 cd "$(dirname "$0")"
 NAME=Clipnest
-VERSION=0.1.0
+# The version is the latest git tag, unless the release action passes one.
+VERSION="${VERSION:-$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//')}"
+VERSION="${VERSION:-0.0.0}"
 IDENTITY="Clipboard App Local Signing"
 security find-identity -p codesigning | grep -q "$IDENTITY" || IDENTITY="-"
 
@@ -13,7 +15,7 @@ swift build -c release --product "$NAME" 2>&1 | grep -vE "ld: warning: search pa
 APP="build/$NAME.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp ".build/release/$NAME" "$APP/Contents/MacOS/"
+cp "$(swift build -c release --show-bin-path)/$NAME" "$APP/Contents/MacOS/"
 cp Resources/* shared/trackers.json "$APP/Contents/Resources/"
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
