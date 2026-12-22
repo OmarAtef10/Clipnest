@@ -3,15 +3,15 @@ import ServiceManagement
 import SwiftUI
 
 enum SettingsPage: String, CaseIterable {
-    case panel = "Panel", shortcut = "Shortcut", history = "History", privacy = "Privacy", sounds = "Sounds", general = "General"
+    case panel = "Panel", shortcut = "Shortcut", history = "History", privacy = "Privacy", effects = "Effects", general = "General"
     var symbol: String {
         switch self {
         case .panel: "macwindow"; case .shortcut: "keyboard"; case .history: "clock.arrow.circlepath"
-        case .privacy: "hand.raised.fill"; case .sounds: "speaker.wave.2.fill"; case .general: "gearshape.fill"
+        case .privacy: "hand.raised.fill"; case .effects: "sparkles"; case .general: "gearshape.fill"
         }
     }
     var tint: Color {
-        switch self { case .panel: .blue; case .shortcut: .indigo; case .history: .teal; case .privacy: .green; case .sounds: .pink; case .general: .gray }
+        switch self { case .panel: .blue; case .shortcut: .indigo; case .history: .teal; case .privacy: .green; case .effects: .pink; case .general: .gray }
     }
 }
 
@@ -85,7 +85,7 @@ struct SettingsView: View {
         case .shortcut: shortcutPage
         case .history: historyPage
         case .privacy: privacyPage
-        case .sounds: soundsPage
+        case .effects: effectsPage
         case .general: generalPage
         }
     }
@@ -199,10 +199,17 @@ struct SettingsView: View {
         withAnimation(Motion.slide) { settings.excluded += ids }
     }
 
-    @ViewBuilder private var soundsPage: some View {
+    @ViewBuilder private var effectsPage: some View {
         Section {
-            Picker("When a clip is pasted", selection: $settings.sound) { Text("Soft click").tag(PasteSound.soft); Text("Wood").tag(PasteSound.wood); Text("No sound").tag(PasteSound.off) }
-                .onChange(of: settings.sound) { app.sounds.play(settings.sound) }
+            Toggle(isOn: $settings.animatesPaste.animation(Motion.slide)) { Text("Paste animation"); Text("The clip flies to your text cursor.") }
+            Toggle(isOn: $settings.playsSound.animation(Motion.slide)) { Text("Paste sound"); Text("Plays when the clip lands.") }
+            if settings.playsSound {
+                Picker("Sound", selection: $settings.sound) { Text("Soft").tag(PasteSound.soft); Text("Wood").tag(PasteSound.wood) }.pickerStyle(.segmented)
+                    .onChange(of: settings.sound) { app.sounds.play(settings.sound) }
+            }
+            LabeledContent("See and hear it") { Button("Try it") { app.panel.tryEffects(from: NSEvent.mouseLocation) }.disabled(!settings.animatesPaste && !settings.playsSound) }
+        } header: { Text("When you paste") } footer: { note("Pasting is just as fast with these on.") }
+        Section {
             Toggle(isOn: $settings.haptics) { Text("Trackpad feedback"); Text("A light tap on trackpads that support it.") }
         }
     }

@@ -84,7 +84,11 @@ final class Demo {
         c.hidePreview(); await pause(200)
 
         // How it reacts to keys
-        check(c.panel.isKeyWindow && !NSRunningApplication.current.isActive, "the panel has the keyboard, the app in front stays in front")
+        // A real click elsewhere takes the keyboard away, as it should. So it is asked for again right before looking.
+        let click = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .leftMouseDown), had = c.panel.isKeyWindow
+        c.panel.makeKey(); await pause(40)
+        check(c.panel.isKeyWindow, "the panel takes the keyboard" + (had ? "" : " (it was lost, last real click \(String(format: "%.1f", click)) s before)"))
+        check(!NSRunningApplication.current.isActive, "the app in front stays in front (\(NSWorkspace.shared.frontmostApplication?.localizedName ?? "none"))")
         m.selected = 0
         await press(125); await press(125); await press(126)
         check(m.selected == 1, "arrow keys move the selection")
@@ -108,6 +112,32 @@ final class Demo {
         let third = m.clips[2], count = (try? store.count()) ?? 0
         await press(20, "3"); await pause(400)
         check(!c.isShown && !c.panel.isVisible && c.lastPicked == third.title, "3 picks the third clip and closes")
+
+        // Pasting. The key press for the other app is replaced by a stopwatch.
+        var pastedAt: [Double] = []
+        c.canPaste = { true }
+        c.paste = { pastedAt.append(CACurrentMediaTime()) }
+        app.settings.pastesOnSelect = true
+        var delays: [Double] = []
+        for (animation, sound) in [(true, true), (false, true), (true, false), (false, false)] {
+            (app.settings.animatesPaste, app.settings.playsSound) = (animation, sound)
+            let soundsBefore = app.sounds.played, pastesBefore = pastedAt.count
+            c.open(atTop: false); await pause(300)
+            let start = CACurrentMediaTime()
+            await press(36, "\r")
+            let flew = c.effect.window.isVisible
+            await pause(900)
+            check(pastedAt.count == pastesBefore + 1 && flew == animation && app.sounds.played == soundsBefore + (sound ? 1 : 0) && !c.effect.window.isVisible,
+                  "pastes once with animation \(animation ? "on" : "off") and sound \(sound ? "on" : "off")")
+            delays.append(((pastedAt.last ?? 0) - start) * 1000)
+        }
+        check(abs(delays[0] - delays[3]) < 40, "the effects do not slow pasting down (\(delays.map { String(format: "%.0f", $0) }.joined(separator: ", ")) ms)")
+        (app.settings.pastesOnSelect, app.settings.animatesPaste, app.settings.playsSound) = (false, true, true)
+        if let link = m.clips.first(where: { $0.kind == .link }), let area = NSScreen.main?.visibleFrame {
+            c.effect.play(link, image: nil, from: NSPoint(x: area.midX - 170, y: area.midY + 110), to: NSPoint(x: area.midX + 170, y: area.midY - 60)) {}
+            await pause(90); shoot("paste-1", c.effect.window); await pause(125); shoot("paste-2", c.effect.window); await pause(170); shoot("paste-3", c.effect.window)
+            await pause(700)
+        }
         c.open(atTop: false); await pause(300)
         c.delete(m.clips[3]); check((try? store.count()) == count - 1, "a clip can be deleted")
         c.clearHistory(); check((try? store.count()) == count - 1, "one click on clear only asks")
@@ -117,6 +147,24 @@ final class Demo {
 
         for page in SettingsPage.allCases { app.setSettingsPage(page); app.showSettings(); await pause(330); shoot("settings-\(page.rawValue.lowercased())", app.window("settings")) }
         app.window("settings")?.close()
+
+        // The text cursor, looked up in a window whose real cursor position is known.
+        let field = NSTextView(frame: NSRect(x: 0, y: 0, width: 300, height: 80))
+        let window = NSWindow(contentRect: NSRect(x: 300, y: 400, width: 300, height: 80), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = field
+        field.string = "The cursor is after this word"
+        NSApp.activate(ignoringOtherApps: true); window.makeKeyAndOrderFront(nil); window.makeFirstResponder(field)
+        await pause(250)
+        let me = getpid()
+        for (place, location) in [("end", field.string.utf16.count), ("middle", 10), ("start", 0)] {
+            field.setSelectedRange(NSRange(location: location, length: 0))
+            await pause(60)
+            let real = field.firstRect(forCharacterRange: field.selectedRange(), actualRange: nil)
+            let found = await Task.detached { TextCursor.find(in: me) }.value
+            check(found.map { abs($0.x - real.minX) < 3 && abs($0.y - real.midY) < 3 } ?? false, "finds the text cursor at the \(place) of a text")
+        }
+        window.close()
         for page in 0..<3 { app.setWelcomePage(page); app.showWelcome(); await pause(page == 0 ? 1900 : 420); shoot("welcome-\(page)", app.window("welcome")) }
         print("demo done")
         fflush(stdout)

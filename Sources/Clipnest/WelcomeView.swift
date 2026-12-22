@@ -62,7 +62,7 @@ struct WelcomeView: View {
     private var permission: some View {
         VStack(spacing: 24) {
             Image(systemName: "hand.tap.fill").font(.system(size: 46)).foregroundStyle(Ink.accent.gradient)
-            words("Let it paste for you", "macOS calls this permission “Accessibility” or “Device Control and Data Access”, and its warning sounds broad. It is used to press ⌘V for you, and for the double-tap ⌥ shortcut if you choose it.")
+            words("Let it paste for you", "macOS calls this permission “Accessibility” or “Device Control and Data Access”, and its warning sounds broad. It is used to press ⌘V for you, to see where your text cursor is for the paste animation, and for the double-tap ⌥ shortcut if you choose it.")
             PermissionRow().padding(14).frame(width: 440).background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Ink.surface))
         }
         .padding(.top, 30)

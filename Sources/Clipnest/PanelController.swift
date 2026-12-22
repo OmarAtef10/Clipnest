@@ -21,6 +21,13 @@ final class PanelController {
     private(set) var previewPanel: FloatingPanel!
     private(set) var isShown = false
     private(set) var lastPicked: String?
+    let effect = PasteEffect()
+    /// Where each visible row is inside the window, so a clip can take off from its own row.
+    var rowFrames: [Int: CGRect] = [:]
+    private var pasteTarget: NSPoint?
+    /// The demo replaces these, so it never presses keys in another app.
+    var canPaste: () -> Bool = { Paster.isAllowed }
+    var paste: () -> Void = Paster.paste
     /// Off in the demo, so the real mouse cannot disturb its checks.
     var followsPointer = true { didSet { panel.ignoresMouseEvents = !followsPointer; previewPanel.ignoresMouseEvents = !followsPointer } }
     private var generation = 0
@@ -57,6 +64,10 @@ final class PanelController {
         guard let screen = wanted ?? NSScreen.screens.first(where: { NSMouseInRect(mouse, $0.frame, false) }) ?? NSScreen.main else { return }
         self.screen = screen
         (isShown, openedByHover, openedByDrag, lastPointer) = (true, byHover, byDrag, mouse)
+
+        findPasteTarget()
+        sounds.prepare()
+        rowFrames = [:]
 
         model.isOpen = false
         model.isAtTop = atTop
@@ -183,16 +194,46 @@ final class PanelController {
         ClipboardReader.write(formats, to: board)
         lastPicked = clip.title
         _ = attempt { try store.countPaste(clip.id) }
-        let pastes = settings.pastesOnSelect && Paster.isAllowed
+        let pastes = settings.pastesOnSelect && canPaste(), animates = pastes && settings.animatesPaste
+        if animates {
+            // The clip takes off while the panel closes and lands just as the text appears.
+            effect.play(clip, image: store.imageURL(of: clip), from: takeOff(index), to: pasteTarget ?? NSEvent.mouseLocation) { self.sounds.pasted() }
+        }
         close {
             if pastes {
                 // The app in front gets the keyboard back once the panel is gone.
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) { Paster.paste(); self.sounds.pasted() }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) {
+                    self.paste()
+                    if !animates { self.sounds.pasted() }
+                }
             } else {
                 self.sounds.pasted()
                 self.toast.show("Copied, press ⌘V", symbol: "checkmark.circle.fill")
             }
         }
+    }
+
+    /// Asked while the panel opens, because by the time a clip is picked the answer has to be there.
+    private func findPasteTarget() {
+        pasteTarget = nil
+        guard settings.animatesPaste, settings.pastesOnSelect, canPaste(), let app = NSWorkspace.shared.frontmostApplication else { return }
+        let mine = generation
+        DispatchQueue.global(qos: .userInitiated).async {
+            let point = TextCursor.find(in: app.processIdentifier)
+            DispatchQueue.main.async { if mine == self.generation { self.pasteTarget = point } }
+        }
+    }
+
+    private func takeOff(_ index: Int) -> NSPoint {
+        guard let row = rowFrames[index] else { return NSEvent.mouseLocation }
+        return NSPoint(x: panel.frame.minX + row.minX + 120, y: panel.frame.maxY - row.midY)
+    }
+
+    /// For the button in the settings.
+    func tryEffects(from start: NSPoint) {
+        guard let clip = (try? store.recent(limit: 1))?.first ?? (try? store.pinned())?.first else { return sounds.pasted() }
+        guard settings.animatesPaste else { return sounds.pasted() }
+        effect.play(clip, image: store.imageURL(of: clip), from: start, to: NSPoint(x: start.x + 210, y: start.y - 130)) { self.sounds.pasted() }
     }
 
     func copy(_ text: String) { ClipboardReader.write(text, to: board); sounds.pasted() }

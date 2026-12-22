@@ -30,7 +30,7 @@ Needs macOS 14 or later on Apple Silicon and Apple's command line tools (`xcode-
 ./build.sh && open build/Clipnest.app
 ```
 
-The app asks for one permission, which macOS calls "Accessibility" or "Device Control and Data Access". It is used to press `⌘V` for you. Without it, picking a clip copies it and you press `⌘V` yourself.
+The app asks for one permission, which macOS calls "Accessibility" or "Device Control and Data Access". It is used to press `⌘V` for you, and to find the position of your text cursor for the paste animation. It never reads your text. Without it, picking a clip copies it and you press `⌘V` yourself.
 
 macOS ties that permission to the app's signature. If you rebuild often, create a code signing certificate named `Clipboard App Local Signing` in Keychain Access. Otherwise the permission has to be given again after each build.
 

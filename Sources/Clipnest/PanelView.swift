@@ -283,6 +283,7 @@ struct ClipRow: View {
         .animation(Motion.row(index, opening: m.isOpen), value: m.isOpen)
         .transition(Motion.isReduced ? .opacity : .asymmetric(insertion: .scale(scale: 0.9).combined(with: .opacity), removal: .opacity))
         .onAppear { c.rowAppeared(index) }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { c.rowFrames[index] = $0 }
         .id(clip.id)
     }
 

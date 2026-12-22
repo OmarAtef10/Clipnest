@@ -16,8 +16,15 @@ func wav(_ name: String, seconds: Double, _ wave: (Double) -> Double) {
     try! file.write(to: URL(fileURLWithPath: "Resources/\(name).wav"))
 }
 func tone(_ t: Double, _ hz: Double, _ decay: Double) -> Double { sin(2 * .pi * hz * t) * exp(-t * decay) }
-wav("soft", seconds: 0.16) { t in tone(t, 880 + 500 * exp(-t * 90), 42) * 0.5 + tone(t, 1760, 75) * 0.16 }
-wav("wood", seconds: 0.2) { t in tone(t, 410, 38) * 0.55 + tone(t, 1015, 62) * 0.3 + tone(t, 2260, 130) * 0.18 }
+/// A tone whose pitch glides from one note to another. The phase is added up so the glide has no clicks.
+func glide(_ from: Double, _ to: Double, over time: Double) -> (Double) -> Double {
+    { t in sin(2 * .pi * (to * t + (from - to) * time * (1 - exp(-t / time)))) }
+}
+// Soft: a drop of water, rising as it lands, with a quiet bell behind it.
+let drop = glide(420, 1080, over: 0.035)
+wav("soft", seconds: 0.42) { t in drop(t) * exp(-t * 15) * 0.72 + tone(t, 2160, 12) * 0.1 + tone(t, 1620, 9) * 0.1 }
+// Wood: a marimba note with the knock of the stick.
+wav("wood", seconds: 0.45) { t in tone(t, 523, 11) * 0.6 + tone(t, 2092, 34) * 0.22 + tone(t, 5230, 90) * 0.08 + tone(t, 190, 60) * 0.25 }
 
 func icon(_ side: CGFloat) -> NSBitmapImageRep {
     let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(side), pixelsHigh: Int(side), bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!

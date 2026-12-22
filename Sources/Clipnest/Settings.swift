@@ -25,7 +25,7 @@ enum KeepHistory: String, CaseIterable {
     var days: Double? { ["day": 1, "week": 7, "month": 30][rawValue] }
 }
 
-enum PasteSound: String, CaseIterable { case soft, wood, off }
+enum PasteSound: String, CaseIterable { case soft, wood }
 
 struct Shortcut: Codable, Equatable {
     var keyCode: UInt32
@@ -50,6 +50,8 @@ struct Shortcut: Codable, Equatable {
     var keep: KeepHistory { didSet { store.set(keep.rawValue, forKey: "keep") } }
     var pastesOnSelect: Bool { didSet { store.set(pastesOnSelect, forKey: "pastesOnSelect") } }
     var excluded: [String] { didSet { store.set(excluded, forKey: "excluded") } }
+    var animatesPaste: Bool { didSet { store.set(animatesPaste, forKey: "animatesPaste") } }
+    var playsSound: Bool { didSet { store.set(playsSound, forKey: "playsSound") } }
     var sound: PasteSound { didSet { store.set(sound.rawValue, forKey: "sound") } }
     var haptics: Bool { didSet { store.set(haptics, forKey: "haptics") } }
     var welcomed: Bool { didSet { store.set(welcomed, forKey: "welcomed") } }
@@ -68,6 +70,9 @@ struct Shortcut: Codable, Equatable {
         keep = choice("keep", .forever)
         pastesOnSelect = flag("pastesOnSelect", true)
         excluded = store.stringArray(forKey: "excluded") ?? []
+        animatesPaste = flag("animatesPaste", true)
+        // Version 0.1.0 saved "off" as one of the sounds.
+        playsSound = flag("playsSound", store.string(forKey: "sound") != "off")
         sound = choice("sound", .soft)
         haptics = flag("haptics", true)
         welcomed = flag("welcomed", false)
