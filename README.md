@@ -33,8 +33,10 @@ macOS will say it can't check the app, because it isn't registered with Apple's 
 Needs macOS 14 or later on Apple Silicon and Apple's command line tools (`xcode-select --install`). Xcode is not needed.
 
 ```bash
-./build.sh && open build/Clipnest.app
+tools/install.sh
 ```
+
+This builds the app, puts it in Applications and starts it. To only build it, run `./build.sh`.
 
 The app asks for one permission, which macOS calls "Accessibility" or "Device Control and Data Access". It is used to press `⌘V` for you, and to find the position of your text cursor for the paste animation. It never reads your text. Without it, picking a clip copies it and you press `⌘V` yourself.
 
@@ -52,7 +54,7 @@ git tag v0.2.0 && git push origin v0.2.0
 
 ```bash
 swift run Checks
-tools/demo.sh /tmp/clipnest-demo
+./build.sh && tools/demo.sh /tmp/clipnest-demo
 ```
 
 The first checks the logic. The second runs the app with made-up clips, presses its keys, and saves a picture of every screen.

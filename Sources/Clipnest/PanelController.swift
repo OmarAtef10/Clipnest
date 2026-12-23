@@ -216,7 +216,8 @@ final class PanelController {
     /// Asked while the panel opens, because by the time a clip is picked the answer has to be there.
     private func findPasteTarget() {
         pasteTarget = nil
-        guard settings.animatesPaste, settings.pastesOnSelect, canPaste(), let app = NSWorkspace.shared.frontmostApplication else { return }
+        // Looking into another app without the permission would make macOS ask for it.
+        guard settings.animatesPaste, settings.pastesOnSelect, Paster.isAllowed, let app = NSWorkspace.shared.frontmostApplication else { return }
         let mine = generation
         DispatchQueue.global(qos: .userInitiated).async {
             let point = TextCursor.find(in: app.processIdentifier)

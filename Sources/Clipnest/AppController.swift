@@ -1,5 +1,6 @@
 import AppKit
 import ClipCore
+import ServiceManagement
 import SwiftUI
 
 /// Puts the pieces together: watches the clipboard, listens for the shortcut and owns the windows.
@@ -43,6 +44,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         panel.didOpen = { [weak self] in self?.welcome.hasOpenedPanel = true }
         makeMenus()
         if demoFolder != nil { demo = Demo(app: self); return }
+
+        // Asking for the state also tells macOS where this copy is. Without it, "Open at login" keeps pointing
+        // to the old place after the app has been moved.
+        _ = SMAppService.mainApp.status
 
         hotKey.onPress = { [weak self] in self?.panel.toggle() }
         applyShortcut()
